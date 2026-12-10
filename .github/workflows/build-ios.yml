@@ -1,0 +1,35 @@
+name: build-ios
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: clone source
+        run: |
+          git clone --depth 1 "https://x-access-token:${{ secrets.SOURCE_PAT }}@github.com/${{ github.repository_owner }}/NinebotDebug-iOS.git" src
+      - name: toolchain
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+      - name: build
+        run: |
+          cd src
+          xcodegen generate
+          xcodebuild -project NinebotDebug.xcodeproj -scheme NinebotDebug \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: package
+        run: |
+          cd src
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/NinebotDebug.app Payload/
+          zip -qry NinebotDebug-unsigned.ipa Payload
+          ls -lh NinebotDebug-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NinebotDebug-unsigned-ipa
+          path: src/NinebotDebug-unsigned.ipa
+          retention-days: 14
