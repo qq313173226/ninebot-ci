@@ -3,7 +3,11 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: clone source
         run: |
@@ -30,6 +34,6 @@ jobs:
           ls -lh NinebotDebug-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: NinebotDebug-unsigned-ipa
+          name: NinebotDebug-unsigned-ipa-${{ matrix.os }}
           path: src/NinebotDebug-unsigned.ipa
           retention-days: 14
